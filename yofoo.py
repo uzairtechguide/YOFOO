@@ -13,7 +13,7 @@ import contextlib
 import sys
 from datetime import datetime
 
-version: str = '0.4.5'
+version: str = '0.4.6'
 header: str = (
     '——————————————————————————————————————————————————————\n'
     f'\033[96mYOFOO\033[0m — '
@@ -108,7 +108,7 @@ def show_whois(record) -> None:
     if status_list:
         print("Domain status:")
         for status in status_list:
-            st = status.split(" ")[0]
+            st = status.split()[0]
             if "http" not in status: # for non-standard status responses  (i.e: 'Domain is registered')
                 print(indent, status)
             elif not "http" in st:
