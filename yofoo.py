@@ -13,7 +13,7 @@ import contextlib
 import sys
 from datetime import datetime
 
-version: str = '0.4.8'
+version: str = '0.4.9'
 header: str = (
     '——————————————————————————————————————————————————————\n'
     f'\033[96mYOFOO\033[0m — '
@@ -144,7 +144,13 @@ if __name__ == "__main__":
         main()
     except whois.exceptions.WhoisDomainNotFoundError:
         print('[ERROR] DOMAIN NOT FOUND.')
+        sys.exit(1)
     except whois.exceptions.WhoisError:
         print('[ERROR] INVALID DOMAIN TLD / INVALID INPUT')
+        sys.exit(1)
+    except KeyboardInterrupt:
+        print('EXIT...')
+        sys.exit(0)
     except Exception as e:
         print(f'[ERROR] {e}')
+        sys.exit(1)
