@@ -13,7 +13,7 @@ import contextlib
 import sys
 from datetime import datetime
 
-version: str = '0.4.6'
+version: str = '0.4.7'
 header: str = (
     '——————————————————————————————————————————————————————\n'
     f'\033[96mYOFOO\033[0m — '
@@ -43,7 +43,7 @@ def normalize(value) -> list | str:
 # parsing abuse emails and overall registrar emails, this function is needed
 # to compensate for limited data that python-whois provides by default
 # record.text is where the raw whois response is stored in string/text form
-def parse_abuse() -> list:
+def parse_abuse(record) -> list:
     abuse_emails: list = []
     for line in record.text.splitlines():
         result = re.search("abuse|@", line, re.IGNORECASE)
@@ -63,7 +63,7 @@ def gather_info(record) -> tuple:
     expiration_date: datetime | str = record.expiration_date
     ns_list: list = normalize(record.name_servers)
     status_list: list = normalize(record.status)
-    email_list: list  = normalize(record.emails) or normalize(record.registrar_email) or parse_abuse()   # trying different parameters using python's short circuit login, first 'email', then 'registrar_email', and then falling back to raw whois response sceaping throgh parse_abuse() function.
+    email_list: list  = normalize(record.emails) or normalize(record.registrar_email) or parse_abuse(record)   # trying different parameters using python's short circuit login, first 'email', then 'registrar_email', and then falling back to raw whois response sceaping throgh parse_abuse() function.
     return dom_name, registrar, reseller, updated_date, creation_date, expiration_date, ns_list, status_list,  email_list
 
 def ip_info() -> None:
