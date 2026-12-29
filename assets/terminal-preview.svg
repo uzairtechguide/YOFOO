@@ -1,0 +1,27 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="480" viewBox="0 0 900 480">
+  <rect width="900" height="480" rx="18" fill="#0B1020"/>
+  <rect x="1" y="1" width="898" height="478" rx="17" fill="none" stroke="#263653"/>
+  <path d="M1 18 Q1 1 18 1 H882 Q899 1 899 18 V48 H1Z" fill="#151F33"/>
+  <circle cx="26" cy="25" r="6" fill="#FF5F57"/>
+  <circle cx="48" cy="25" r="6" fill="#FEBC2E"/>
+  <circle cx="70" cy="25" r="6" fill="#28C840"/>
+  <text x="450" y="30" text-anchor="middle" font-family="monospace" font-size="14" fill="#94A3B8">YOFOO TERMINAL</text>
+  <g font-family="monospace" font-size="15">
+    <text x="28" y="83" fill="#00E5FF">$ python yofoo.py example.com</text>
+    <text x="28" y="119" fill="#64748B">————————————————————————————————————————————</text>
+    <text x="28" y="151" fill="#00E5FF" font-weight="bold">YOFOO</text>
+    <text x="105" y="151" fill="#F8FAFC">— A MINIMAL MODERN DOMAIN INFO TOOL </text>
+    <text x="28" y="181" fill="#64748B">————————————————————————————————————————————</text>
+    <text x="28" y="220" fill="#A5B4FC">Name:</text>
+    <text x="150" y="220" fill="#F8FAFC">EXAMPLE.COM</text>
+    <text x="28" y="250" fill="#A5B4FC">Registrar:</text>
+    <text x="150" y="250" fill="#F8FAFC">RESERVED-Internet Assigned Numbers Authority</text>
+    <text x="28" y="290" fill="#00D9FF">CREATED AT:</text>
+    <text x="48" y="316" fill="#CBD5E1">1995-08-14 04:00:00+00:00</text>
+    <text x="28" y="350" fill="#00D9FF">EXPIRATION DATE:</text>
+    <text x="48" y="376" fill="#CBD5E1">2027-08-13 04:00:00+00:00</text>
+    <text x="28" y="414" fill="#00D9FF">Nameservers:  ELLIOTT.NS.CLOUDFLARE.COM</text>
+    <text x="28" y="448" fill="#94A3B8">... and more domain information</text>
+  </g>
+</svg>

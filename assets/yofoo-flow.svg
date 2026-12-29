@@ -1,0 +1,37 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="170" viewBox="0 0 900 170">
+  <rect width="900" height="170" rx="16" fill="#0B1020"/>
+  <defs>
+    <linearGradient id="flow" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#00E5FF"/>
+      <stop offset=".5" stop-color="#7865FF"/>
+      <stop offset="1" stop-color="#FF8A4C"/>
+    </linearGradient>
+  </defs>
+  <g font-family="Arial,sans-serif" text-anchor="middle">
+    <g fill="#151F33" stroke="#34415D">
+      <rect x="20" y="48" width="145" height="68" rx="12"/>
+      <rect x="205" y="48" width="145" height="68" rx="12"/>
+      <rect x="390" y="48" width="145" height="68" rx="12"/>
+      <rect x="575" y="48" width="145" height="68" rx="12"/>
+      <rect x="760" y="48" width="120" height="68" rx="12"/>
+    </g>
+    <g fill="#E2E8F0" font-size="15" font-weight="bold">
+      <text x="92" y="88">DOMAIN INPUT</text>
+      <text x="277" y="88">WHOIS QUERY</text>
+      <text x="462" y="88">RAW DATA</text>
+      <text x="647" y="88">PROCESSING</text>
+      <text x="820" y="88">OUTPUT</text>
+    </g>
+    <g stroke="url(#flow)" stroke-width="3" fill="none">
+      <path d="M165 82 H205 M350 82 H390 M535 82 H575 M720 82 H760"/>
+    </g>
+    <g fill="#00E5FF">
+      <path d="M197 76 L205 82 L197 88 Z"/>
+      <path d="M382 76 L390 82 L382 88 Z"/>
+      <path d="M567 76 L575 82 L567 88 Z"/>
+      <path d="M752 76 L760 82 L752 88 Z"/>
+    </g>
+    <text x="450" y="143" font-size="11" fill="#8291AA">YOFOO · DOMAIN INFORMATION PROCESSING PIPELINE</text>
+  </g>
+</svg>
