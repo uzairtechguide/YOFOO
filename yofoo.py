@@ -1,9 +1,14 @@
-import whois, os
+import whois, os, argparse
+
+
+parser = argparse.ArgumentParser(description="A minimal modern whois client")
+parser.add_argument('u')
+url = parser.parse_args().u
 
 
 os.system('clear')
 # domain name
-target = input("YOFOO — A NEAT WHOIS\n\nEnter a domain: ")
+target =  url
 record = whois.whois(target)
 
 def normalize(value):
