@@ -4,22 +4,30 @@
 # IN THE NAME OF ALLAH, THE MOST GRACIOUS, THE MOST MERCIFUL.  #
 ################################################################
 
-import whois, os, argparse, re
+import whois
+import os
+import argparse
+import re
+import socket
+import contextlib
+import sys
 from datetime import datetime
 
-indent = "    "
+version: str = '0.4.5'
+header: str = (
+    '——————————————————————————————————————————————————————\n'
+    f'\033[96mYOFOO\033[0m — '
+    f'\033[97mA MINIMAL MODERN DOMAIN INFO TOOL\033[0m '
+    f'\033[93m-- V{version}\033[0m'
+    '\n——————————————————————————————————————————————————————'
+)
 
-parser = argparse.ArgumentParser(description="A minimal modern whois client")
-parser.add_argument('domain_name')
-target = parser.parse_args().domain_name
+indent: str = "    "
+whois_timeout: int =  20
 
-
-os.system('clear')
-
-record = whois.whois(target)
 
 # function to normalize different kinds of date and string values
-def normalize(value):
+def normalize(value) -> list | str:
     # for dates
     if isinstance(value, datetime):
         return value.strftime("%Y-%m-%d %H:%M:%S")
@@ -32,46 +40,51 @@ def normalize(value):
         return value
     return []
 
-# parsing abuse emails and overall registrar emails, this function is needed to compensate for limited data that python-whois provides by default
+# parsing abuse emails and overall registrar emails, this function is needed
+# to compensate for limited data that python-whois provides by default
 # record.text is where the raw whois response is stored in string/text form
-def parse_abuse():
+def parse_abuse() -> list:
+    abuse_emails: list = []
     for line in record.text.splitlines():
         result = re.search("abuse|@", line, re.IGNORECASE)
         if result:
-            abuseemail = line.split()[-1]
-            return [abuseemail]
-    return []
+            abuse_email = line.split()[-1]
+            if "@" in abuse_email:
+                abuse_emails.append(abuse_email)
+    return list(dict.fromkeys(abuse_emails))
 
 # gathering information from whois response
-def gather_info(record):
-    dom_name  = record.domain_name
-    registrar = record.registrar
-    reseller  = record.reseller
-    updated_date = record.updated_date
-    creation_date = record.creation_date
-    expiration_date = record.expiration_date
-    ns_list = normalize(record.name_servers)
-    status_list = normalize(record.status)
-    email_list  = normalize(record.emails) or normalize(record.registrar_email) or parse_abuse()   # trying different parameters using python's short circuit login, first 'email', then 'registrar_email', and then falling back to raw whois response sceaping throgh parse_abuse() function.
+def gather_info(record) -> tuple:
+    dom_name: str  = record.domain_name or 'N/A'
+    registrar: str = record.registrar
+    reseller: str  = record.reseller
+    updated_date: datetime | str = record.updated_date
+    creation_date: datetime | str = record.creation_date
+    expiration_date: datetime | str = record.expiration_date
+    ns_list: list = normalize(record.name_servers)
+    status_list: list = normalize(record.status)
+    email_list: list  = normalize(record.emails) or normalize(record.registrar_email) or parse_abuse()   # trying different parameters using python's short circuit login, first 'email', then 'registrar_email', and then falling back to raw whois response sceaping throgh parse_abuse() function.
     return dom_name, registrar, reseller, updated_date, creation_date, expiration_date, ns_list, status_list,  email_list
 
-def ip_info():
+def ip_info() -> None:
     pass
 
 # parsing and presenting the information
-def show_whois():
+def show_whois(record) -> None:
     dom_name, registrar, reseller, updated_date, creation_date, expiration_date, ns_list, status_list, email_list = gather_info(record)
     # this handles lists of datetime objects that some modern whois servers return
-    def showdates(dates):
+    def showdates(dates: list | str) -> None:
         if isinstance(dates, list):
             for date in dates:
                 if normalize(date) != "0001-01-01 00:00:00":
-                    print(indent, normalize(date))
+                    print(indent, normalize(date).replace("00:00:00+00:00", " ") if "00:00:00+00:00" in normalize(date) else normalize(date))
         else:
-            print(indent, dates)
+            dates: str = str(dates)
+            print(indent, dates.replace("00:00:00+00:00", " ") if "00:00:00+00:00" in dates else dates)
     # printing the information
     print("Name:", dom_name)
-    print("Registrar:", registrar)
+    if registrar:
+        print("Registrar:", registrar)
 
     if reseller:
         print("Reseller:", reseller)
@@ -83,24 +96,53 @@ def show_whois():
         print("CREATED AT:")
         showdates(creation_date)
     if expiration_date:
-        print("WILL EXPIRE:")
+        print("EXPIRATION DATE:")
         showdates(expiration_date)
     # printing list of Nameservers
     if ns_list:
         print("Nameservers:")
         for nameserver in ns_list:
             print(indent, nameserver)
-    # printing statuses of domain, while stripping extra (mostly useless) links to further information about them, and stripping stray 'client' that somehow appears sometimes in outputs
+    # printing statuses of domain, while stripping extra (mostly useless) links to further information
+    # about them.
     if status_list:
-        print("Domain statuses:")
+        print("Domain status:")
         for status in status_list:
             st = status.split(" ")[0]
-            if not "http" in st and st != 'client':
+            if "http" not in status: # for non-standard status responses  (i.e: 'Domain is registered')
+                print(indent, status)
+            elif not "http" in st:
                 print(indent, st)
     # printing registrar contact and abuse reporting emails for the domain
     if email_list:
-        print("Registrar Emails:")
+        print("E-mail addresses:")
         for email in email_list:
             print(indent, email)
 
-show_whois()
+def main():
+    parser = argparse.ArgumentParser(description="A minimal modern whois client")
+    parser.add_argument('domain_name')
+    target: str = parser.parse_args().domain_name
+    print(header)
+    # python-whois sometimes shows a socket error line even when the whois successfully
+    # fetches the data.
+    # This mostly happens on slow networks or whois servers that respond slowly. So we
+    #  redirect errors to /dev/null.
+    try:
+        with open(os.devnull, 'w') as devnull:
+            with contextlib.redirect_stderr(devnull):
+                record = whois.whois(target, timeout=whois_timeout)
+    except OSError as e:
+        print(f'Network Error: {e}')
+        sys.exit(1)
+    show_whois(record)
+
+if __name__ == "__main__":
+    try:
+        main()
+    except whois.exceptions.WhoisDomainNotFoundError:
+        print('[ERROR] DOMAIN NOT FOUND.')
+    except whois.exceptions.WhoisError:
+        print('[ERROR] INVALID DOMAIN TLD / INVALID INPUT')
+    except Exception as e:
+        print(f'[ERROR] {e}')
