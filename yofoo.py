@@ -36,8 +36,6 @@ def parse_abuse():
             return [abuseemail]
     return []
 
-
-
 def basic_info(record):
     dom_name  = record.domain_name
     registrar = record.registrar
@@ -53,38 +51,31 @@ def basic_info(record):
 def ip_info():
     pass
 
-def main():
+def show_whois():
     dom_name, registrar, reseller, updated_date, creation_date, expiration_date, ns_list, status_list, email_list = basic_info(record)
+    def showdates(dates):
+        if isinstance(dates, list):
+            for date in dates:
+                if normalize(date) != "0001-01-01 00:00:00":
+                    print(indent, normalize(date))
+        else:
+            print(indent, dates)
+
     print("Name:", dom_name)
     print("Registrar:", registrar)
 
-    if reseller  and reseller is not None:
+    if reseller:
         print("Reseller:", reseller)
 
     if updated_date:
         print("UPDATED AT:")
-        if isinstance(updated_date, list):
-            for date in updated_date:
-                if normalize(date) != "0001-01-01 00:00:00":
-                    print(indent, normalize(date))
-        else:
-            print(indent, updated_date)
-
+        showdates(updated_date)
     if creation_date:
         print("CREATED AT:")
-        if isinstance(creation_date, list):
-            for date in creation_date:
-                if normalize(date) != "0001-01-01 00:00:00":
-                    print(indent, normalize(date))
-        else:
-            print(indent, creation_date)
+        showdates(creation_date)
     if expiration_date:
         print("WILL EXPIRE:")
-        if isinstance(expiration_date, list):
-            if normalize(date) != "0001-01-01 00:00:00":
-                print(indent, normalize(date))
-        else:
-            print(indent, expiration_date)
+        showdates(expiration_date)
 
     if ns_list:
         print("Nameservers:")
@@ -94,12 +85,13 @@ def main():
     if status_list:
         print("Domain statuses:")
         for status in status_list:
-            if not "http" in status.split(" ")[0]:
-                print(indent, status.split(" ")[0])
+            st = status.split(" ")[0]
+            if not "http" in st and st != 'client':
+                print(indent, st)
 
     if email_list:
         print("Registrar Emails:")
         for email in email_list:
             print(indent, email)
 
-main()
+show_whois()
