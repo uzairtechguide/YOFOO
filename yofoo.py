@@ -13,7 +13,7 @@ import contextlib
 import sys
 from datetime import datetime
 
-version: str = '0.4.7'
+version: str = '0.4.8'
 header: str = (
     '——————————————————————————————————————————————————————\n'
     f'\033[96mYOFOO\033[0m — '
@@ -76,8 +76,9 @@ def show_whois(record) -> None:
     def showdates(dates: list | str) -> None:
         if isinstance(dates, list):
             for date in dates:
-                if normalize(date) != "0001-01-01 00:00:00":
-                    print(indent, normalize(date).replace("00:00:00+00:00", " ") if "00:00:00+00:00" in normalize(date) else normalize(date))
+                dt = normalize(date)
+                if dt != "0001-01-01 00:00:00":
+                    print(indent, dt.replace("00:00:00+00:00", " ") if "00:00:00+00:00" in dt else dt)
         else:
             dates: str = str(dates)
             print(indent, dates.replace("00:00:00+00:00", " ") if "00:00:00+00:00" in dates else dates)
@@ -108,11 +109,12 @@ def show_whois(record) -> None:
     if status_list:
         print("Domain status:")
         for status in status_list:
-            st = status.split()[0]
-            if "http" not in status: # for non-standard status responses  (i.e: 'Domain is registered')
-                print(indent, status)
-            elif not "http" in st:
-                print(indent, st)
+            if status:
+                st = status.split()[0]
+                if "http" not in status: # for non-standard status responses  (i.e: 'Domain is registered')
+                    print(indent, status)
+                elif not "http" in st:
+                    print(indent, st)
     # printing registrar contact and abuse reporting emails for the domain
     if email_list:
         print("E-mail addresses:")
