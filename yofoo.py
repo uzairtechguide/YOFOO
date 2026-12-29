@@ -2,8 +2,8 @@ import whois, os, argparse
 
 
 parser = argparse.ArgumentParser(description="A minimal modern whois client")
-parser.add_argument('u')
-url = parser.parse_args().u
+parser.add_argument('domain_name')
+target = parser.parse_args().domain_name
 
 
 os.system('clear')
@@ -39,7 +39,7 @@ def main():
     dom_name, registrar, reseller, updated_date, creation_date, expiration_date, ns_list, status_list, email_list = basic_info(record)
     print("Name:", dom_name)
     print("Registrar:", registrar)
-    if reseller != "null" or reseller != "None":
+    if reseller != "null" and reseller is not None:
         print("Reseller:", reseller)
     print("UPDATED AT:", updated_date)
     print("CREATED AT:", creation_date)
