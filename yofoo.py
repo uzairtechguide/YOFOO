@@ -13,7 +13,7 @@ import contextlib
 import sys
 from datetime import datetime
 
-version: str = '0.4.9'
+version: str = '0.5.0'
 header: str = (
     '——————————————————————————————————————————————————————\n'
     f'\033[96mYOFOO\033[0m — '
@@ -27,7 +27,7 @@ whois_timeout: int =  20
 
 
 # function to normalize different kinds of date and string values
-def normalize(value) -> list | str:
+def normalize(value) -> list | str | None:
     # for dates
     if isinstance(value, datetime):
         return value.strftime("%Y-%m-%d %H:%M:%S")
@@ -55,7 +55,7 @@ def parse_abuse(record) -> list:
 
 # gathering information from whois response
 def gather_info(record) -> tuple:
-    dom_name: str  = record.domain_name or 'N/A'
+    dom_name: str  = record.domain_name
     registrar: str = record.registrar
     reseller: str  = record.reseller
     updated_date: datetime | str = record.updated_date
@@ -66,6 +66,7 @@ def gather_info(record) -> tuple:
     email_list: list  = normalize(record.emails) or normalize(record.registrar_email) or parse_abuse(record)   # trying different parameters using python's short circuit login, first 'email', then 'registrar_email', and then falling back to raw whois response sceaping throgh parse_abuse() function.
     return dom_name, registrar, reseller, updated_date, creation_date, expiration_date, ns_list, status_list,  email_list
 
+# will be added later
 def ip_info() -> None:
     pass
 
@@ -82,6 +83,10 @@ def show_whois(record) -> None:
         else:
             dates: str = str(dates)
             print(indent, dates.replace("00:00:00+00:00", " ") if "00:00:00+00:00" in dates else dates)
+    #
+    if not(dom_name and registrar and creation_date and ns_list):
+        print('[ERROR] DOMAIN NOT FOUND. PLEASE CHECK YOUR INPUT.')
+        sys.exit(1)
     # printing the information
     print("Name:", dom_name)
     if registrar:
@@ -135,7 +140,7 @@ def main():
             with contextlib.redirect_stderr(devnull):
                 record = whois.whois(target, timeout=whois_timeout)
     except OSError as e:
-        print(f'Network Error: {e}')
+        print(f'[NETWORK ERROR] PLEASE CHECK YOUR INTERNET CONNECTION')
         sys.exit(1)
     show_whois(record)
 
@@ -149,7 +154,7 @@ if __name__ == "__main__":
         print('[ERROR] INVALID DOMAIN TLD / INVALID INPUT')
         sys.exit(1)
     except KeyboardInterrupt:
-        print('EXIT...')
+        print('[EXIT] CTRL+C KEYBOARD INTERRUPT')
         sys.exit(0)
     except Exception as e:
         print(f'[ERROR] {e}')
