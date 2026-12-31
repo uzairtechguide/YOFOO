@@ -25,6 +25,35 @@ indent: str = "    "
 whois_timeout: int =  20
 
 
+def domain_flag(target):
+    target_quircky = False
+    tld = target.split('.')[-1]
+    # TLDs known for restrictive, minimal or missing responses.
+    quircky_tlds = [
+        "eu",
+        "de",
+        "ro",
+        "es",
+        "uk",
+        "ch",
+        "li",
+        "fr",
+        "az",
+        "pk",
+        "be",
+        "co",
+        "io",
+        "me",
+        "cn",
+        "ru",
+        "it",
+        "il",
+        "jp"
+  ]
+    if tld in quircky_tlds:
+        target_quircky = True
+    return target_quircky
+
 # function to normalize different kinds of date and string values
 def normalize(value) -> list | str | None:
     # for dates
@@ -39,41 +68,31 @@ def normalize(value) -> list | str | None:
         return value
     return []
 
-# parsing abuse emails and overall registrar emails, this function is needed
+# parsing raw data as a fallback option, this function is needed
 # to compensate for limited data that python-whois provides by default
 # record.text is where the raw whois response is stored in string/text form
-#def parse_abuse(record) -> list:
-#    abuse_emails: list = []
-#    for line in record.text.splitlines():
-#        result = re.search("abuse|@", line, re.IGNORECASE)
-#        if result:
-#            abuse_email = line.split()[-1]
-#            if "@" in abuse_email:
-#               abuse_emails.append(abuse_email)
-#    return list(dict.fromkeys(abuse_emails))
-
-def raw_parse_fallback(record, match, match_secondary) -> list:
+def raw_parse_fallback(record, match, match_secondary, split_var, split_val) -> list:
     output: list = []
     for line in record.text.splitlines():
         result = re.search(match, line, re.IGNORECASE)
         if result:
-            output_item = line.split()[-1]
+            output_item = line.split(split_var)[split_val]
             if match_secondary in output_item:
                 output.append(output_item)
     return list(dict.fromkeys(output))
 
 
 # gathering information from whois response
-def gather_info(record) -> tuple:
-    dom_name: str  = record.domain_name
+def gather_info(record, target='') -> tuple:
+    dom_name: str  = record.domain_name or target.upper()
     registrar: str = record.registrar
     reseller: str  = record.reseller
     updated_date: datetime | str = record.updated_date
     creation_date: datetime | str = record.creation_date
     expiration_date: datetime | str = record.expiration_date
-    ns_list: list = normalize(record.name_servers) or raw_parse_fallback(record, match='Name server', match_secondary='.')
+    ns_list: list = normalize(record.name_servers) or raw_parse_fallback(record, match='Name server', match_secondary='.', split_var=None, split_val=-1)
     status_list: list =  normalize(record.status)
-    email_list: list  = normalize(record.emails) or normalize(record.registrar_email) or raw_parse_fallback(record, match="abuse|@", match_secondary="@")   # trying different parameters using python's short circuit login, first 'email', then 'registrar_email', and then falling back to raw whois response sceaping throgh parse_abuse() function.
+    email_list: list  = normalize(record.emails) or normalize(record.registrar_email) or raw_parse_fallback(record, match="abuse|@", match_secondary="@", split_var=None, split_val=-1)   # trying different parameters using python's short circuit login, first 'email', then 'registrar_email', and then falling back to raw whois response scraping through parse_abuse() function.
     return dom_name, registrar, reseller, updated_date, creation_date, expiration_date, ns_list, status_list,  email_list
 
 # will be added later
@@ -81,8 +100,9 @@ def ip_info() -> None:
     pass
 
 # parsing and presenting the information
-def show_whois(record) -> None:
-    dom_name, registrar, reseller, updated_date, creation_date, expiration_date, ns_list, status_list, email_list = gather_info(record)
+def show_whois(record, target) -> None:
+    target_quircky = domain_flag(target)
+    dom_name, registrar, reseller, updated_date, creation_date, expiration_date, ns_list, status_list, email_list = gather_info(record, target)
     # this handles lists of datetime objects that some modern whois servers return
     def showdates(dates: list | str) -> None:
         if isinstance(dates, list):
@@ -93,10 +113,13 @@ def show_whois(record) -> None:
         else:
             dates: str = str(dates)
             print(indent, dates.replace("00:00:00+00:00", " ") if "00:00:00+00:00" in dates else dates)
-    #
-    if not(dom_name and registrar and creation_date and ns_list):
-        print('[ERROR] DOMAIN NOT FOUND. PLEASE CHECK YOUR INPUT.')
-        sys.exit(1)
+ #
+ #   if not(creation_date and ns_list):
+ #       print(f'[DEBUG] NAME:{dom_name}\nREGISTRAR:{registrar}\nCREATIONDATE: {creation_date}\nNS_list:{ns_list}\n [ERROR] DOMAIN NOT FOUND. PLEASE CHECK YOUR INPUT.')
+ #       sys.exit(1)
+    # warning about quircky TLDs
+    if target_quircky:
+        print(f'[WARNING] This TLD (.{target.split('.')[-1]}) is known for restrictive, minimal, weird or missing responses.')
     # printing the information
     print("Name:", dom_name)
     if registrar:
@@ -152,7 +175,7 @@ def main():
     except OSError as e:
         print(f'[NETWORK ERROR] PLEASE CHECK YOUR INTERNET CONNECTION')
         sys.exit(1)
-    show_whois(record)
+    show_whois(record, target)
 
 if __name__ == "__main__":
     try:
