@@ -1,9 +1,12 @@
+
 ################################################################
 # YOFOO — A MINIMAL MODERN DOMAIN INFORMATION TOOL             #
 # IN THE NAME OF ALLAH, THE MOST GRACIOUS, THE MOST MERCIFUL.  #
 ################################################################
-
-import whois
+try:
+    import whois
+except ModuleNotFoundError:
+    print('[MODULE ERROR] THE REQUIRED \'PYTYON-WHOIS\' MODULE IS NOT INSTALLED. PLEASE INSTALL IT VIA \'pip install python-whois\' .')
 import os
 import argparse
 import re
@@ -12,7 +15,7 @@ import contextlib
 import sys
 from datetime import datetime
 
-version: str = '0.5.1'
+version: str = '0.7.0'
 header: str = (
     '——————————————————————————————————————————————————————\n'
     f'\033[96mYOFOO\033[0m — '
@@ -20,16 +23,35 @@ header: str = (
     f'\033[93m-- V{version}\033[0m'
     '\n——————————————————————————————————————————————————————'
 )
-
 indent: str = "    "
 whois_timeout: int =  20
 
+# trying to import colorama
+colorama_avaliable: bool = False
+try:
+    from colorama import Fore, Back, init, Style
+    init(autoreset=True)
+    colorama_avaliable = True
+except ModuleNotFoundError:
+    colorama_avaliable = False
 
-def domain_flag(target):
-    target_quircky = False
-    tld = target.split('.')[-1]
+# defining colors with no-color fallback if colorama does not exist
+red = Fore.LIGHTRED_EX + Style.BRIGHT if colorama_avaliable else ''
+cyn = Fore.CYAN + Style.BRIGHT if colorama_avaliable else ''
+blu = Fore.LIGHTBLUE_EX + Style.BRIGHT if colorama_avaliable else ''
+grn = Fore.GREEN + Style.BRIGHT if colorama_avaliable else ''
+yel = Fore.YELLOW + Style.BRIGHT if colorama_avaliable else ''
+mag = Fore.MAGENTA + Style.BRIGHT if colorama_avaliable else ''
+
+def colored_error(value, color, error_val) -> None:
+    print(color + f'[{error_val}]' + red + f' {value}')
+
+# we need to flag some TLDs because of their unpredictable and/or unreliable responses
+def domain_flag(target) -> bool:
+    target_quircky:bool = False
+    tld: str = target.split('.')[-1]
     # TLDs known for restrictive, minimal or missing responses.
-    quircky_tlds = [
+    quircky_tlds: list = [
         "eu",
         "de",
         "ro",
@@ -51,7 +73,7 @@ def domain_flag(target):
         "jp"
   ]
     if tld in quircky_tlds:
-        target_quircky = True
+        target_quircky: bool = True
     return target_quircky
 
 # function to normalize different kinds of date and string values
@@ -74,9 +96,9 @@ def normalize(value) -> list | str | None:
 def raw_parse_fallback(record, match, match_secondary, split_var, split_val) -> list:
     output: list = []
     for line in record.text.splitlines():
-        result = re.search(match, line, re.IGNORECASE)
+        result: str = re.search(match, line, re.IGNORECASE)
         if result:
-            output_item = line.split(split_var)[split_val]
+            output_item: str = line.split(split_var)[split_val]
             if match_secondary in output_item:
                 output.append(output_item)
     return list(dict.fromkeys(output))
@@ -91,7 +113,7 @@ def gather_info(record, target='') -> tuple:
     creation_date: datetime | str = record.creation_date
     expiration_date: datetime | str = record.expiration_date
     ns_list: list = normalize(record.name_servers) or raw_parse_fallback(record, match='Name server', match_secondary='.', split_var=None, split_val=-1)
-    status_list: list =  normalize(record.status)
+    status_list: list =  list(dict.fromkeys(normalize(record.status)))
     email_list: list  = normalize(record.emails) or normalize(record.registrar_email) or raw_parse_fallback(record, match="abuse|@", match_secondary="@", split_var=None, split_val=-1)   # trying different parameters using python's short circuit login, first 'email', then 'registrar_email', and then falling back to raw whois response scraping through parse_abuse() function.
     return dom_name, registrar, reseller, updated_date, creation_date, expiration_date, ns_list, status_list,  email_list
 
@@ -119,7 +141,7 @@ def show_whois(record, target) -> None:
  #       sys.exit(1)
     # warning about quircky TLDs
     if target_quircky:
-        print(f'[WARNING] This TLD (.{target.split('.')[-1]}) is known for restrictive, minimal, weird or missing responses.')
+        print(mag + '[WARNING]' + red + f' This TLD (.{target.split('.')[-1]}) is known for restrictive, minimal, weird or missing responses.')
     # printing the information
     print("Name:", dom_name)
     if registrar:
@@ -160,6 +182,8 @@ def show_whois(record, target) -> None:
             print(indent, email)
 
 def main():
+    if not colorama_avaliable:
+        print('[MODULE WARNING] Colorama Module is NOT installed on this system. Please Install it for a colorful YoFoo Experience.\n')
     parser = argparse.ArgumentParser(description="A minimal modern whois client")
     parser.add_argument('domain_name')
     target: str = parser.parse_args().domain_name
@@ -172,8 +196,8 @@ def main():
         with open(os.devnull, 'w') as devnull:
             with contextlib.redirect_stderr(devnull):
                 record = whois.whois(target, timeout=whois_timeout)
-    except OSError as e:
-        print(f'[NETWORK ERROR] PLEASE CHECK YOUR INTERNET CONNECTION')
+    except OSError:
+        colored_error(value='PLEASE CHECK YOUR INTERNET CONNECTION', color=red, error_val='NETWORK ERROR')
         sys.exit(1)
     show_whois(record, target)
 
@@ -181,14 +205,14 @@ if __name__ == "__main__":
     try:
         main()
     except whois.exceptions.WhoisDomainNotFoundError:
-        print('[ERROR] DOMAIN NOT FOUND.')
+        colored_error(value='DOMAIN NOT FOUND', color=red, error_val='DOMAIN ERROR')
         sys.exit(1)
     except whois.exceptions.WhoisError:
-        print('[ERROR] INVALID DOMAIN TLD / INVALID INPUT')
+        colored_error(value='INVALID DOMAIN TLD / INVALID INPUT', color=red, error_val='ERROR')
         sys.exit(1)
     except KeyboardInterrupt:
-        print('[EXIT] CTRL+C KEYBOARD INTERRUPT')
+        colored_error(value='CTRL+C KEYBOARD INTERRUPT', color=grn, error_val='EXIT')
         sys.exit(0)
     except Exception as e:
-        print(f'[ERROR] {e}')
+        colored_error(value=f'{e}', color=red, error_val='ERROR')
         sys.exit(1)
