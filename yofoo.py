@@ -15,7 +15,7 @@ import contextlib
 import sys
 from datetime import datetime
 
-version: str = '0.7.0'
+version: str = '0.7.1'
 header: str = (
     '——————————————————————————————————————————————————————\n'
     f'\033[96mYOFOO\033[0m — '
@@ -37,11 +37,11 @@ except ModuleNotFoundError:
 
 # defining colors with no-color fallback if colorama does not exist
 red = Fore.LIGHTRED_EX + Style.BRIGHT if colorama_avaliable else ''
-cyn = Fore.CYAN + Style.BRIGHT if colorama_avaliable else ''
-blu = Fore.LIGHTBLUE_EX + Style.BRIGHT if colorama_avaliable else ''
-grn = Fore.GREEN + Style.BRIGHT if colorama_avaliable else ''
-yel = Fore.YELLOW + Style.BRIGHT if colorama_avaliable else ''
-mag = Fore.MAGENTA + Style.BRIGHT if colorama_avaliable else ''
+cyn = Fore.CYAN if colorama_avaliable else ''
+blu = Fore.LIGHTBLUE_EX if colorama_avaliable else ''
+grn = Fore.GREEN if colorama_avaliable else ''
+yel = Fore.YELLOW if colorama_avaliable else ''
+mag = Fore.MAGENTA if colorama_avaliable else ''
 
 def colored_error(value, color, error_val) -> None:
     print(color + f'[{error_val}]' + red + f' {value}')
@@ -65,7 +65,6 @@ def domain_flag(target) -> bool:
         "be",
         "co",
         "io",
-        "me",
         "cn",
         "ru",
         "it",
@@ -143,31 +142,31 @@ def show_whois(record, target) -> None:
     if target_quircky:
         print(mag + '[WARNING]' + red + f' This TLD (.{target.split('.')[-1]}) is known for restrictive, minimal, weird or missing responses.')
     # printing the information
-    print("Name:", dom_name)
+    print(grn + "DOMAIN NAME:", dom_name)
     if registrar:
-        print("Registrar:", registrar)
+        print(yel + "DOMAIN REGISTRAR:", registrar)
 
     if reseller:
-        print("Reseller:", reseller)
+        print(cyn + "DOMAIN RESELLER:", reseller)
 
     if updated_date:
-        print("UPDATED AT:")
+        print(yel + "UPDATED AT:")
         showdates(updated_date)
     if creation_date:
-        print("CREATED AT:")
+        print(yel + "CREATED AT:")
         showdates(creation_date)
     if expiration_date:
-        print("EXPIRATION DATE:")
+        print(blu + "EXPIRATION DATE:")
         showdates(expiration_date)
     # printing list of Nameservers
     if ns_list:
-        print("Nameservers:")
+        print(cyn + "NAMESERVERS:")
         for nameserver in ns_list:
             print(indent, nameserver)
     # printing statuses of domain, while stripping extra (mostly useless) links to further information
     # about them.
     if status_list:
-        print("Domain status:")
+        print(yel + "DOMAIN STATUS:")
         for status in status_list:
             if status:
                 st = status.split()[0]
@@ -177,7 +176,7 @@ def show_whois(record, target) -> None:
                     print(indent, st)
     # printing registrar contact and abuse reporting emails for the domain
     if email_list:
-        print("E-mail addresses:")
+        print(blu + "E-mail addresses:")
         for email in email_list:
             print(indent, email)
 
