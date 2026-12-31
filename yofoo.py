@@ -15,13 +15,13 @@ import contextlib
 import sys
 from datetime import datetime
 
-version: str = '0.8.1'
+version: str = '0.8.2'
 header: str = (
-    '——————————————————————————————————————————————————————\n'
+    '\n——————————————————————————————————————————————————————\n'
     f'\033[96mYOFOO\033[0m — '
     f'\033[97mA MINIMAL MODERN DOMAIN INFO TOOL\033[0m '
     f'\033[93m-- V{version}\033[0m'
-    '\n——————————————————————————————————————————————————————'
+    '\n——————————————————————————————————————————————————————\n'
 )
 indent: str = "    "
 whois_timeout: int =  20
@@ -208,7 +208,7 @@ if __name__ == "__main__":
         colored_error(value='INVALID DOMAIN TLD / INVALID INPUT')
         sys.exit(1)
     except KeyboardInterrupt:
-        colored_error(value='CTRL+C KEYBOARD-INTERRUPT', color=grn, error_val='EXIT')
+        colored_error(value='CTRL+C KEYBOARD-INTERRUPT', color=yel, error_val='EXIT')
         sys.exit(0)
     except Exception as e:
         colored_error(value=f'{e}')
