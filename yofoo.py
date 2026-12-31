@@ -15,7 +15,7 @@ import contextlib
 import sys
 from datetime import datetime
 
-version: str = '0.8.0'
+version: str = '0.8.1'
 header: str = (
     '——————————————————————————————————————————————————————\n'
     f'\033[96mYOFOO\033[0m — '
@@ -58,20 +58,15 @@ def domain_flag(target) -> bool:
         "de",
         "ro",
         "es",
-        "uk",
+        "uk", # .uk does not work in python-whois
         "ch",
-        "li",
         "fr",
         "az",
         "pk",
         "be",
-        "co",
-        "io",
         "cn",
         "ru",
-        "it",
-        "il",
-        "jp"
+        "it"
   ]
     if tld in quircky_tlds:
         target_quircky: bool = True
