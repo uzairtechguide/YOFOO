@@ -15,7 +15,7 @@ import contextlib
 import sys
 from datetime import datetime
 
-version: str = '0.7.1'
+version: str = '0.8.0'
 header: str = (
     '——————————————————————————————————————————————————————\n'
     f'\033[96mYOFOO\033[0m — '
@@ -34,6 +34,8 @@ try:
     colorama_avaliable = True
 except ModuleNotFoundError:
     colorama_avaliable = False
+if not sys.stdout.isatty():
+    colorama_avaliable = False
 
 # defining colors with no-color fallback if colorama does not exist
 red = Fore.LIGHTRED_EX + Style.BRIGHT if colorama_avaliable else ''
@@ -42,8 +44,8 @@ blu = Fore.LIGHTBLUE_EX if colorama_avaliable else ''
 grn = Fore.GREEN if colorama_avaliable else ''
 yel = Fore.YELLOW if colorama_avaliable else ''
 mag = Fore.MAGENTA if colorama_avaliable else ''
-
-def colored_error(value, color, error_val) -> None:
+# to generate colorful errors
+def colored_error(value: str, color=red, error_val='ERROR') -> None:
     print(color + f'[{error_val}]' + red + f' {value}')
 
 # we need to flag some TLDs because of their unpredictable and/or unreliable responses
@@ -90,7 +92,7 @@ def normalize(value) -> list | str | None:
     return []
 
 # parsing raw data as a fallback option, this function is needed
-# to compensate for limited data that python-whois provides by default
+# to compensate for limited data that python-whois provides by default.
 # record.text is where the raw whois response is stored in string/text form
 def raw_parse_fallback(record, match, match_secondary, split_var, split_val) -> list:
     output: list = []
@@ -134,10 +136,10 @@ def show_whois(record, target) -> None:
         else:
             dates: str = str(dates)
             print(indent, dates.replace("00:00:00+00:00", " ") if "00:00:00+00:00" in dates else dates)
- #
- #   if not(creation_date and ns_list):
- #       print(f'[DEBUG] NAME:{dom_name}\nREGISTRAR:{registrar}\nCREATIONDATE: {creation_date}\nNS_list:{ns_list}\n [ERROR] DOMAIN NOT FOUND. PLEASE CHECK YOUR INPUT.')
- #       sys.exit(1)
+    # catching domains that do not exist but slip past 'python-whois' library's checks
+    if not any((creation_date, ns_list, registrar, expiration_date, status_list)):
+        colored_error(value='DOMAIN NOT FOUND', error_val='DOMAIN ERROR')
+        sys.exit(1)
     # warning about quircky TLDs
     if target_quircky:
         print(mag + '[WARNING]' + red + f' This TLD (.{target.split('.')[-1]}) is known for restrictive, minimal, weird or missing responses.')
@@ -153,7 +155,7 @@ def show_whois(record, target) -> None:
         print(yel + "UPDATED AT:")
         showdates(updated_date)
     if creation_date:
-        print(yel + "CREATED AT:")
+        print(grn + "CREATED AT:")
         showdates(creation_date)
     if expiration_date:
         print(blu + "EXPIRATION DATE:")
@@ -180,6 +182,7 @@ def show_whois(record, target) -> None:
         for email in email_list:
             print(indent, email)
 
+
 def main():
     if not colorama_avaliable:
         print('[MODULE WARNING] Colorama Module is NOT installed on this system. Please Install it for a colorful YoFoo Experience.\n')
@@ -196,7 +199,7 @@ def main():
             with contextlib.redirect_stderr(devnull):
                 record = whois.whois(target, timeout=whois_timeout)
     except OSError:
-        colored_error(value='PLEASE CHECK YOUR INTERNET CONNECTION', color=red, error_val='NETWORK ERROR')
+        colored_error(value='PLEASE CHECK YOUR INTERNET CONNECTION', error_val='NETWORK ERROR')
         sys.exit(1)
     show_whois(record, target)
 
@@ -204,14 +207,14 @@ if __name__ == "__main__":
     try:
         main()
     except whois.exceptions.WhoisDomainNotFoundError:
-        colored_error(value='DOMAIN NOT FOUND', color=red, error_val='DOMAIN ERROR')
+        colored_error(value='DOMAIN NOT FOUND', error_val='DOMAIN ERROR')
         sys.exit(1)
     except whois.exceptions.WhoisError:
-        colored_error(value='INVALID DOMAIN TLD / INVALID INPUT', color=red, error_val='ERROR')
+        colored_error(value='INVALID DOMAIN TLD / INVALID INPUT')
         sys.exit(1)
     except KeyboardInterrupt:
-        colored_error(value='CTRL+C KEYBOARD INTERRUPT', color=grn, error_val='EXIT')
+        colored_error(value='CTRL+C KEYBOARD-INTERRUPT', color=grn, error_val='EXIT')
         sys.exit(0)
     except Exception as e:
-        colored_error(value=f'{e}', color=red, error_val='ERROR')
+        colored_error(value=f'{e}')
         sys.exit(1)
